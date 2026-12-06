@@ -49,6 +49,16 @@ impl AppState {
     pub async fn new(profile_dir: PathBuf, default_profile_name: String) -> Result<Self> {
         let mut map = HashMap::new();
 
+        // If profile_dir doesn't exist in current working directory, check parent directories
+        let mut profile_dir = profile_dir;
+        if !profile_dir.is_dir() {
+            if PathBuf::from("../profiles").is_dir() {
+                profile_dir = PathBuf::from("../profiles");
+            } else if PathBuf::from("../../profiles").is_dir() {
+                profile_dir = PathBuf::from("../../profiles");
+            }
+        }
+
         // Resolve default profile path (must be a file, not the answers directory)
         let mut default_path = profile_dir.join(&default_profile_name);
         if default_path.is_dir() || !default_path.exists() {
@@ -186,6 +196,18 @@ impl AppState {
             candidate = PathBuf::from(name);
             if candidate.is_dir() {
                 candidate = candidate.with_extension("json");
+            }
+        }
+        if !candidate.is_file() {
+            let parent_cand = PathBuf::from("../profiles").join(format!("{}.json", canonical_name));
+            if parent_cand.is_file() {
+                candidate = parent_cand;
+            } else {
+                let grandparent_cand =
+                    PathBuf::from("../../profiles").join(format!("{}.json", canonical_name));
+                if grandparent_cand.is_file() {
+                    candidate = grandparent_cand;
+                }
             }
         }
 

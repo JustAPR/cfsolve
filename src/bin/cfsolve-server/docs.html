@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cfsolve API Documentation — Endpoints, Schemas & Usage</title>
+  <style>
+    :root {
+      --bg-darker: #090d16;
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #24344d;
+      --border: #334155;
+      --border-focus: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-sub: #64748b;
+      --accent: #0ea5e9;
+      --accent-glow: rgba(14, 165, 233, 0.25);
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --code-bg: #0b1120;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg-darker);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg-dark);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 1.1rem;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title span {
+      color: var(--accent);
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .header-nav a:hover {
+      color: var(--accent);
+    }
+
+    .docs-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 2.5rem;
+      width: 100%;
+    }
+
+    @media (max-width: 860px) {
+      .docs-container {
+        grid-template-columns: 1fr;
+      }
+      .docs-nav {
+        display: none;
+      }
+    }
+
+    .docs-nav {
+      position: sticky;
+      top: 5rem;
+      height: fit-content;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .docs-nav-group {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-sub);
+      margin-top: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .docs-nav-group:first-child {
+      margin-top: 0;
+    }
+
+    .docs-nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .docs-nav a:hover {
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .docs-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    .endpoint-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      scroll-margin-top: 5rem;
+    }
+
+    .endpoint-header {
+      padding: 1rem 1.25rem;
+      background: rgba(15, 23, 42, 0.5);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .endpoint-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .method-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .method-post {
+      background: rgba(14, 165, 233, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(14, 165, 233, 0.4);
+    }
+
+    .method-get {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .method-delete {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .endpoint-path {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: monospace;
+      color: var(--text-main);
+    }
+
+    .endpoint-body {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .endpoint-desc {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .param-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .param-table th {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      background: var(--code-bg);
+      color: var(--text-sub);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .param-table td {
+      padding: 0.75rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      vertical-align: top;
+    }
+
+    .param-name {
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .param-type {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .param-req {
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 0.75rem;
+    }
+
+    .param-opt {
+      color: var(--text-sub);
+      font-size: 0.75rem;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      padding: 1rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.825rem;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      color: #e2e8f0;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .code-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-logo">cf</div>
+      <div>
+        <div class="brand-title">cf<span>solve</span></div>
+        <div style="font-size: 0.7rem; color: var(--text-sub);">REST API Reference Manual</div>
+      </div>
+    </div>
+    <div class="header-nav">
+      <a href="/dashboard">🖥️ Web Dashboard</a>
+      <a href="/playground">⚡ Playground</a>
+      <a href="/health">📊 Health & Metrics</a>
+      <a href="/docs?format=json">📋 JSON Spec</a>
+    </div>
+  </header>
+
+  <div class="docs-container">
+    <!-- Sidebar Navigation -->
+    <nav class="docs-nav">
+      <div class="docs-nav-group">Challenge Solving</div>
+      <a href="#turnstile"><span class="method-badge method-post">POST</span> /turnstile</a>
+      <a href="#clear"><span class="method-badge method-post">POST</span> /clear</a>
+      <a href="#solve"><span class="method-badge method-post">POST</span> /solve</a>
+
+      <div class="docs-nav-group">Leased Token Buckets</div>
+      <a href="#bucket-start"><span class="method-badge method-post">POST</span> /bucket/start</a>
+      <a href="#bucket-token"><span class="method-badge method-get">GET</span> /bucket/:id/token</a>
+      <a href="#bucket-status"><span class="method-badge method-get">GET</span> /bucket/:id/status</a>
+      <a href="#buckets"><span class="method-badge method-get">GET</span> /buckets</a>
+      <a href="#bucket-close"><span class="method-badge method-delete">DEL</span> /bucket/:id</a>
+
+      <div class="docs-nav-group">System & Metrics</div>
+      <a href="#health"><span class="method-badge method-get">GET</span> /health</a>
+      <a href="#proxies">🌐 Proxy Formatting</a>
+    </nav>
+
+    <!-- Main Docs Content -->
+    <main class="docs-content">
+      
+      <!-- Overview Banner -->
+      <div style="background: linear-gradient(135deg, rgba(14,165,233,0.1), rgba(16,185,129,0.1)); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem;">
+        <h1 style="font-size: 1.5rem; margin-bottom: 0.5rem;">cfsolve REST API Documentation</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;">
+          High-performance, async execution engine for solving Cloudflare Turnstile widgets and Managed Challenge interstitial clearance pages without full headless browser overhead (~35MB RAM footprint). Supports zero-latency pre-minted token buffers, autonomous leased session buckets, and granular proxy configuration.
+        </p>
+      </div>
+
+      <!-- POST /turnstile -->
+      <section class="endpoint-card" id="turnstile">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-post">POST</span>
+            <span class="endpoint-path">/turnstile</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Solves Turnstile widgets & returns token</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Executes Cloudflare Turnstile proof-of-work and behavioral probes against a target widget. By default, utilizes the background pre-mint buffer for sub-second responses or resolves synchronously in ~7.1s.
+          </p>
+
+          <div>
+            <div class="code-title">Request Body Parameters</div>
+            <table class="param-table">
+              <tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
+              <tr>
+                <td><span class="param-name">url</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-req">Required</span></td>
+                <td>Target webpage origin URL where Turnstile is embedded (e.g. <code>https://example.com/auth/</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">sitekey</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>Turnstile public sitekey (e.g. <code>0x4AAAAAA...</code>). Optional if <code>page_source: "navigate"</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">page_source</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td><code>"blank"</code> (fastest synthetic origin, default when sitekey present), <code>"navigate"</code> (fetches and renders parent DOM), or <code>"html"</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">proxy</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>Egress HTTP/SOCKS5 proxy. Supports <code>(Socks5)host:port:user:pass</code>, standard URIs, or auth tags.</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">session_id</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>If supplied, pops instantly (0ms) from an active leased token bucket session.</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">pre_mint</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>Default <code>true</code>. Draws from the pre-minted buffer and triggers background replenishment.</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">action / cdata</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>Widget customer data or form action parameters.</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">timeout_seconds</span></td>
+                <td><span class="param-type">number</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>Max execution wait time in seconds (default: 60).</td>
+              </tr>
+            </table>
+          </div>
+
+          <div>
+            <div class="code-title">cURL Example</div>
+            <pre class="code-block">curl -X POST http://127.0.0.1:3000/turnstile \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://jerryccs.com/auth/",
+    "sitekey": "0x4AAAAAAFOskVGnd7MM-REl",
+    "page_source": "blank",
+    "proxy": "(Socks5)127.0.0.1:1080"
+  }'<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+          </div>
+
+          <div>
+            <div class="code-title">JSON Response (200 OK)</div>
+            <pre class="code-block">{
+  "success": true,
+  "token": "0.1G7e1...long_turnstile_token...",
+  "elapsed_ms": 3,
+  "cached": true
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- POST /clear -->
+      <section class="endpoint-card" id="clear">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-post">POST</span>
+            <span class="endpoint-path">/clear</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Solves Challenge Pages & generates cf_clearance</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Navigates through a Cloudflare 403 Forbidden / 503 Service Unavailable challenge interstitial page (I'm Under Attack / Managed Challenge), executes all browser probes, and returns the valid <code>cf_clearance</code> cookie and full request headers.
+          </p>
+
+          <div>
+            <div class="code-title">Request Body Parameters</div>
+            <table class="param-table">
+              <tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
+              <tr>
+                <td><span class="param-name">url</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-req">Required</span></td>
+                <td>Target challenge page URL (e.g. <code>https://nowsecure.nl</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">proxy</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>Egress HTTP or SOCKS5 proxy URL.</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">profile</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="param-opt">Optional</span></td>
+                <td>Browser profile (defaults to <code>"safari-26-ios"</code>).</td>
+              </tr>
+            </table>
+          </div>
+
+          <div>
+            <div class="code-title">cURL Example</div>
+            <pre class="code-block">curl -X POST http://127.0.0.1:3000/clear \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://nowsecure.nl",
+    "proxy": "socks5://127.0.0.1:1080"
+  }'<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+          </div>
+
+          <div>
+            <div class="code-title">JSON Response (200 OK)</div>
+            <pre class="code-block">{
+  "success": true,
+  "clearance": "g9L2...cf_clearance_value...",
+  "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)...",
+  "cookie_header": "cf_clearance=g9L2...; __cf_bm=...",
+  "cookies": [
+    { "name": "cf_clearance", "value": "g9L2...", "domain": ".nowsecure.nl" }
+  ],
+  "elapsed_ms": 7850
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- POST /solve -->
+      <section class="endpoint-card" id="solve">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-post">POST</span>
+            <span class="endpoint-path">/solve</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Universal auto-detecting solver</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Universal solver endpoint. Automatically inspects the target page to determine whether a Turnstile widget or an interstitial challenge page is present, and routes to the appropriate solver pipeline.
+          </p>
+          <pre class="code-block">curl -X POST http://127.0.0.1:3000/solve \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://target-site.com/login"}'<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+        </div>
+      </section>
+
+      <!-- POST /bucket/start -->
+      <section class="endpoint-card" id="bucket-start">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-post">POST</span>
+            <span class="endpoint-path">/bucket/start</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Alias: POST /bucket</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Creates or updates a dedicated, leased token bucket session. A throttled background minter task continuously keeps the bucket filled to target capacity. When client threads pop tokens, response latency is <strong>0ms</strong>. If no token is popped for 30 minutes (idle timeout), the session auto-destroys and purges memory.
+          </p>
+
+          <table class="param-table">
+            <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+            <tr>
+              <td><span class="param-name">session_id</span></td>
+              <td><span class="param-type">string</span></td>
+              <td>Auto-gen</td>
+              <td>Unique session identifier (e.g. <code>"worker-pool-1"</code>).</td>
+            </tr>
+            <tr>
+              <td><span class="param-name">url</span></td>
+              <td><span class="param-type">string</span></td>
+              <td><span class="param-req">Required</span></td>
+              <td>Target webpage URL.</td>
+            </tr>
+            <tr>
+              <td><span class="param-name">sitekey</span></td>
+              <td><span class="param-type">string</span></td>
+              <td><span class="param-req">Required</span></td>
+              <td>Turnstile widget sitekey.</td>
+            </tr>
+            <tr>
+              <td><span class="param-name">capacity</span></td>
+              <td><span class="param-type">number</span></td>
+              <td>5</td>
+              <td>Number of pre-minted tokens to maintain in memory buffer (1 to 20).</td>
+            </tr>
+            <tr>
+              <td><span class="param-name">idle_timeout_minutes</span></td>
+              <td><span class="param-type">number</span></td>
+              <td>30</td>
+              <td>Inactivity minutes before minters halt and bucket is destroyed.</td>
+            </tr>
+          </table>
+
+          <pre class="code-block">curl -X POST http://127.0.0.1:3000/bucket/start \
+  -H "Content-Type: application/json" \
+  -d '{
+    "session_id": "worker-pool-1",
+    "url": "https://jerryccs.com/auth/",
+    "sitekey": "0x4AAAAAAFOskVGnd7MM-REl",
+    "capacity": 5,
+    "idle_timeout_minutes": 30
+  }'<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+        </div>
+      </section>
+
+      <!-- GET /bucket/:id/token -->
+      <section class="endpoint-card" id="bucket-token">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-get">GET</span>
+            <span class="endpoint-path">/bucket/:session_id/token</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Also accepts POST</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Pops a pre-minted Turnstile token from the specified session bucket with <strong>0ms response time</strong>. If the bucket is momentarily refilling, waits up to 15 seconds before timing out.
+          </p>
+          <pre class="code-block">curl http://127.0.0.1:3000/bucket/worker-pool-1/token<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+          <div class="code-title">JSON Response (200 OK)</div>
+          <pre class="code-block">{
+  "success": true,
+  "session_id": "worker-pool-1",
+  "token": "0.1G7e1...turnstile_token...",
+  "elapsed_ms": 0,
+  "remaining": 4,
+  "capacity": 5,
+  "total_consumed": 1
+}</pre>
+        </div>
+      </section>
+
+      <!-- GET /bucket/:id/status -->
+      <section class="endpoint-card" id="bucket-status">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-get">GET</span>
+            <span class="endpoint-path">/bucket/:session_id/status</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Alias: GET /bucket/:session_id</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Returns real-time telemetry for an active bucket session: ready tokens, in-flight background minters, lifetime minted/consumed counts, and remaining idle TTL seconds.
+          </p>
+          <pre class="code-block">curl http://127.0.0.1:3000/bucket/worker-pool-1/status<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+        </div>
+      </section>
+
+      <!-- GET /buckets -->
+      <section class="endpoint-card" id="buckets">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-get">GET</span>
+            <span class="endpoint-path">/buckets</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">List all active sessions</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Returns an array of status objects for all active leased token bucket sessions running on the server.
+          </p>
+          <pre class="code-block">curl http://127.0.0.1:3000/buckets<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+        </div>
+      </section>
+
+      <!-- DELETE /bucket/:id -->
+      <section class="endpoint-card" id="bucket-close">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-delete">DELETE</span>
+            <span class="endpoint-path">/bucket/:session_id</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Alias: POST /bucket/:session_id/stop</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Immediately halts background minters, destroys the session, and purges all buffered tokens from memory.
+          </p>
+          <pre class="code-block">curl -X DELETE http://127.0.0.1:3000/bucket/worker-pool-1<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+        </div>
+      </section>
+
+      <!-- GET /health -->
+      <section class="endpoint-card" id="health">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-get">GET</span>
+            <span class="endpoint-path">/health</span>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-sub);">Alias: GET /stats</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            Provides server health status, engine version, loaded browser profiles, active concurrent solves, lifetime request statistics, pre-mint buffer hit rate, and active leased bucket counts.
+          </p>
+          <pre class="code-block">curl http://127.0.0.1:3000/health<button class="copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></pre>
+        </div>
+      </section>
+
+      <!-- Proxy Formatting Reference -->
+      <section class="endpoint-card" id="proxies">
+        <div class="endpoint-header">
+          <div class="endpoint-left">
+            <span class="method-badge method-get">INFO</span>
+            <span class="endpoint-path">Proxy Formatting Specifications</span>
+          </div>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            <code>cfsolve</code> features an intelligent proxy normalizer supporting standard URIs, custom provider exports, and tagged formats:
+          </p>
+          <ul style="margin-left: 1.5rem; color: var(--text-muted); font-size: 0.875rem; line-height: 1.8;">
+            <li><code>(Socks5)host:port:username:password</code> &rarr; Normalized to <code>socks5://username:password@host:port</code></li>
+            <li><code>host:port:username:password</code> &rarr; Defaults to authenticated HTTP proxy: <code>http://username:password@host:port</code></li>
+            <li><code>socks5://1.2.3.4:1080</code> &rarr; Standard SOCKS5 format</li>
+            <li><code>socks5h://user:pass@1.2.3.4:1080</code> &rarr; Remote DNS resolution SOCKS5</li>
+            <li><code>http://user:pass@1.2.3.4:8080</code> &rarr; Standard HTTP proxy</li>
+          </ul>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+</body>
+</html>

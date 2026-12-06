@@ -19,10 +19,157 @@ use crate::state::{AppState, RequestTracker};
 
 const DEFAULT_TIMEOUT_SECS: u64 = 60;
 const DASHBOARD_HTML: &str = include_str!("dashboard.html");
+const DOCS_HTML: &str = include_str!("docs.html");
 
 /// Dashboard and Playground HTML UI handler.
 pub async fn dashboard_handler() -> Html<&'static str> {
     Html(DASHBOARD_HTML)
+}
+
+/// Detailed REST API documentation handler with HTML UI and JSON specification.
+pub async fn docs_handler(headers: HeaderMap) -> Response {
+    let accepts_json = headers
+        .get(header::ACCEPT)
+        .and_then(|val| val.to_str().ok())
+        .map(|val| val.contains("application/json"))
+        .unwrap_or(false);
+
+    let accepts_html = headers
+        .get(header::ACCEPT)
+        .and_then(|val| val.to_str().ok())
+        .map(|val| val.contains("text/html"))
+        .unwrap_or(false);
+
+    if accepts_json {
+        let docs = serde_json::json!({
+            "title": "cfsolve REST API Documentation",
+            "version": env!("CARGO_PKG_VERSION"),
+            "endpoints": [
+                {
+                    "method": "POST",
+                    "path": "/turnstile",
+                    "description": "Solves Cloudflare Turnstile widgets using synthetic origin or full page navigation",
+                    "request_body": {
+                        "url": "string (required)",
+                        "sitekey": "string (optional)",
+                        "action": "string (optional)",
+                        "cdata": "string (optional)",
+                        "page_source": "blank | navigate | html (optional, default blank when sitekey supplied)",
+                        "proxy": "string (optional, supports (Socks5)host:port:user:pass, socks5://, etc.)",
+                        "profile": "string (optional, default safari-26-ios)",
+                        "pre_mint": "boolean (optional, default true)",
+                        "session_id": "string (optional, pop from leased bucket in 0ms)",
+                        "timeout_seconds": "number (optional, default 60)"
+                    },
+                    "response": {
+                        "success": "boolean",
+                        "token": "string (Turnstile response token)",
+                        "elapsed_ms": "number",
+                        "cached": "boolean"
+                    }
+                },
+                {
+                    "method": "POST",
+                    "path": "/clear",
+                    "description": "Solves Cloudflare Managed Challenge & Interstitial clearance pages (cf_clearance)",
+                    "request_body": {
+                        "url": "string (required)",
+                        "proxy": "string (optional)",
+                        "profile": "string (optional)",
+                        "timeout_seconds": "number (optional)"
+                    },
+                    "response": {
+                        "success": "boolean",
+                        "clearance": "string (cf_clearance cookie)",
+                        "user_agent": "string",
+                        "cookie_header": "string",
+                        "cookies": "array of cookie objects",
+                        "elapsed_ms": "number"
+                    }
+                },
+                {
+                    "method": "POST",
+                    "path": "/solve",
+                    "description": "Auto-detects whether the target is Turnstile or challenge clearance page and solves accordingly",
+                    "request_body": {
+                        "url": "string (required)",
+                        "sitekey": "string (optional)",
+                        "proxy": "string (optional)",
+                        "profile": "string (optional)"
+                    }
+                },
+                {
+                    "method": "POST",
+                    "path": "/bucket/start",
+                    "aliases": ["POST /bucket"],
+                    "description": "Leases an autonomous token bucket session with background refill for 0ms token retrieval",
+                    "request_body": {
+                        "session_id": "string (optional, auto-generated if omitted)",
+                        "url": "string (required)",
+                        "sitekey": "string (required)",
+                        "capacity": "number (default 5, max 20)",
+                        "proxy": "string (optional)",
+                        "idle_timeout_minutes": "number (default 30, dead-man's switch)"
+                    }
+                },
+                {
+                    "method": "GET",
+                    "path": "/bucket/:session_id/token",
+                    "aliases": ["POST /bucket/:session_id/token"],
+                    "description": "Pops a pre-minted Turnstile token from a leased bucket in 0ms"
+                },
+                {
+                    "method": "GET",
+                    "path": "/bucket/:session_id/status",
+                    "aliases": ["GET /bucket/:session_id"],
+                    "description": "Retrieves live status of a bucket session including ready tokens and remaining idle TTL"
+                },
+                {
+                    "method": "GET",
+                    "path": "/buckets",
+                    "description": "Lists all active leased bucket sessions"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/bucket/:session_id",
+                    "aliases": ["POST /bucket/:session_id/stop"],
+                    "description": "Halts background minters and immediately purges bucket session memory"
+                },
+                {
+                    "method": "GET",
+                    "path": "/health",
+                    "aliases": ["GET /stats"],
+                    "description": "Server health status, active requests counter, pool hits, and active bucket counts"
+                },
+                {
+                    "method": "GET",
+                    "path": "/dashboard",
+                    "aliases": ["GET /playground"],
+                    "description": "Interactive Web Dashboard & Solver Playground"
+                }
+            ]
+        });
+        Json(docs).into_response()
+    } else if accepts_html {
+        Html(DOCS_HTML).into_response()
+    } else {
+        concat!(
+            "cfsolve REST API Documentation\n\n",
+            "Endpoints:\n",
+            "  POST   /turnstile             : Solves Turnstile widget (returns token)\n",
+            "  POST   /clear                 : Solves Cloudflare challenge page (returns cf_clearance)\n",
+            "  POST   /solve                 : Auto-detects and solves Turnstile or challenge page\n",
+            "  POST   /bucket/start          : Lease autonomous token bucket session (0ms pop)\n",
+            "  GET    /bucket/:id/token      : Pop 0ms token from leased bucket\n",
+            "  GET    /bucket/:id/status     : Get bucket status & remaining idle TTL\n",
+            "  GET    /buckets               : List all active leased buckets\n",
+            "  DELETE /bucket/:id            : Halt minters and delete bucket\n",
+            "  GET    /health                : Health check, metrics & profile status\n",
+            "  GET    /dashboard             : Web dashboard & playground UI\n",
+            "  GET    /docs                  : Detailed documentation (open in browser for full docs)\n"
+        )
+        .into_response()
+    }
 }
 
 /// Root handler: returns interactive dashboard for browsers, or plaintext for curl/CLI.
@@ -37,12 +184,16 @@ pub async fn index_handler(headers: HeaderMap) -> Response {
         Html(DASHBOARD_HTML).into_response()
     } else {
         "cfsolve high-performance async API server\n\n\
-        Web Dashboard & Interactive Playground:\n\
-        - Open in browser: http://127.0.0.1:3000/ (or /dashboard, /playground)\n\n\
+        Documentation & Playground:\n\
+        - Interactive Docs   : http://127.0.0.1:3000/docs (JSON: Accept: application/json)\n\
+        - Web Dashboard      : http://127.0.0.1:3000/ (or /dashboard, /playground)\n\n\
         API Endpoints:\n\
         - POST /turnstile  : Solves a Turnstile widget (returns token)\n\
         - POST /clear      : Solves a Cloudflare challenge page (returns cf_clearance & cookies)\n\
         - POST /solve      : Auto-detects and solves Turnstile or challenge page\n\
+        - POST /bucket/start : Lease a session bucket with autonomous refill (0ms pop)\n\
+        - GET  /bucket/:id/token : Pop 0ms token from session bucket\n\
+        - GET  /buckets    : List active leased buckets\n\
         - GET  /health     : Health check and server metrics\n\
         - GET  /stats      : Alias for /health\n"
             .into_response()

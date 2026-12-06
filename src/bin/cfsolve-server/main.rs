@@ -17,8 +17,8 @@ use tracing_subscriber::{EnvFilter, fmt};
 
 use crate::handlers::{
     bucket_close_handler, bucket_list_handler, bucket_start_handler, bucket_status_handler,
-    bucket_token_handler, clear_handler, dashboard_handler, health_handler, index_handler,
-    solve_handler, turnstile_handler,
+    bucket_token_handler, clear_handler, dashboard_handler, docs_handler, health_handler,
+    index_handler, solve_handler, turnstile_handler,
 };
 use crate::state::AppState;
 
@@ -96,6 +96,7 @@ async fn main() -> Result<()> {
 
     let app = Router::new()
         .route("/", get(index_handler))
+        .route("/docs", get(docs_handler))
         .route("/dashboard", get(dashboard_handler))
         .route("/playground", get(dashboard_handler))
         .route("/health", get(health_handler))
